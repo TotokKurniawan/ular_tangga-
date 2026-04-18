@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Ular Tangga Pasutri 💑</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        font-family: "Segoe UI", sans-serif;
+        background: linear-gradient(
+          135deg,
+          #1a0a2e 0%,
+          #2d1b4e 50%,
+          #1a0a2e 100%
+        );
+        min-height: 100vh;
+        width: 100%;
+        overflow-x: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 1rem 0.75rem 2rem;
+        color: #f0e6ff;
+      }
+
+      h1 {
+        font-size: clamp(1.2rem, 6vw, 1.8rem);
+        font-weight: 700;
+        margin-bottom: 0.2rem;
+        color: #f9c6e0;
+        text-align: center;
+      }
+
+      .subtitle {
+        font-size: 11px;
+        color: #c9a8e0;
+        margin-bottom: 0.8rem;
+        text-align: center;
+      }
+
+      /* Canvas wrapper — selalu pas lebar layar */
+      #canvas-wrap {
+        width: 100%;
+        max-width: 420px;
+        display: flex;
+        justify-content: center;
+      }
+
+      canvas#board {
+        border: 2px solid #9b59b6;
+        border-radius: 10px;
+        display: block;
+        /* width & height di-set JS */
+      }
+
+      .legend {
+        display: flex;
+        gap: 8px;
+        font-size: 10px;
+        color: #c9a8e0;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin: 6px 0 10px;
+        width: 100%;
+      }
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      /* Panel bawah board */
+      #panel {
+        width: 100%;
+        max-width: 420px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      /* Row giliran + posisi berdampingan */
+      .row2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .pcard {
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(200, 150, 255, 0.25);
+        border-radius: 10px;
+        padding: 10px 12px;
+      }
+
+      .pcard h3 {
+        font-size: 9px;
+        color: #c9a8e0;
+        margin-bottom: 5px;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 7px;
+      }
+      .p1b {
+        background: rgba(255, 100, 150, 0.25);
+        color: #ff9ec4;
+        border: 1px solid rgba(255, 100, 150, 0.4);
+      }
+      .p2b {
+        background: rgba(100, 180, 255, 0.2);
+        color: #90caff;
+        border: 1px solid rgba(100, 180, 255, 0.35);
+      }
+
+      .pos-label {
+        font-size: 20px;
+        font-weight: 700;
+        color: #f9c6e0;
+      }
+      .turn-indicator {
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      /* Dadu + tombol */
+      #dice-card {
+        text-align: center;
+      }
+
+      .die-face {
+        width: 52px;
+        height: 52px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 2px solid rgba(200, 150, 255, 0.4);
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        font-size: 28px;
+        margin: 0 auto 8px;
+      }
+
+      #roll-btn {
+        width: 100%;
+        padding: 13px;
+        background: linear-gradient(135deg, #9b59b6, #d63384);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 17px;
+        font-weight: 700;
+        cursor: pointer;
+        transition:
+          transform 0.1s,
+          opacity 0.15s;
+        letter-spacing: 0.3px;
+      }
+      #roll-btn:active {
+        transform: scale(0.96);
+        opacity: 0.88;
+      }
+      #roll-btn:disabled {
+        background: rgba(255, 255, 255, 0.1);
+        color: #777;
+      }
+
+      /* Log */
+      #log {
+        max-height: 80px;
+        overflow-y: auto;
+        font-size: 10px;
+        color: #c9a8e0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .log-entry {
+        padding: 3px 6px;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.05);
+        line-height: 1.4;
+      }
+
+      /* MODAL REWARD */
+      #overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.78);
+        align-items: center;
+        justify-content: center;
+        z-index: 999;
+        padding: 1rem;
+      }
+      #overlay.show {
+        display: flex;
+      }
+
+      #reward-box {
+        background: linear-gradient(135deg, #2d1b4e, #1a0a2e);
+        border: 1px solid rgba(200, 150, 255, 0.4);
+        border-radius: 18px;
+        padding: 1.5rem 1.2rem;
+        text-align: center;
+        max-width: 340px;
+        width: 100%;
+      }
+      #reward-box .icon {
+        font-size: 50px;
+        display: block;
+        margin-bottom: 8px;
+      }
+      #reward-type {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+        padding: 3px 12px;
+        border-radius: 20px;
+        display: inline-block;
+      }
+      .type-reward {
+        background: rgba(100, 220, 100, 0.2);
+        color: #90ee90;
+        border: 1px solid rgba(100, 220, 100, 0.4);
+      }
+      .type-dare {
+        background: rgba(255, 80, 120, 0.2);
+        color: #ff9ec4;
+        border: 1px solid rgba(255, 80, 120, 0.4);
+      }
+      #reward-player {
+        font-size: 12px;
+        color: #c9a8e0;
+        margin-bottom: 6px;
+      }
+      #reward-title {
+        font-size: 19px;
+        font-weight: 700;
+        color: #f9c6e0;
+        margin-bottom: 8px;
+        line-height: 1.3;
+      }
+      #reward-desc {
+        font-size: 13px;
+        color: #e0c8f0;
+        margin-bottom: 1.2rem;
+        line-height: 1.6;
+      }
+      #close-reward {
+        padding: 12px;
+        width: 100%;
+        background: linear-gradient(135deg, #9b59b6, #d63384);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      /* MODAL WINNER */
+      #winner-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.82);
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        padding: 1rem;
+      }
+      #winner-overlay.show {
+        display: flex;
+      }
+      #winner-box {
+        background: linear-gradient(135deg, #2d1b4e, #1a0a2e);
+        border: 1px solid rgba(249, 198, 224, 0.5);
+        border-radius: 18px;
+        padding: 2rem 1.5rem;
+        text-align: center;
+        max-width: 320px;
+        width: 100%;
+      }
+      #winner-box .w-icon {
+        font-size: 56px;
+        display: block;
+        margin-bottom: 10px;
+      }
+      #winner-box h2 {
+        font-size: 22px;
+        font-weight: 700;
+        color: #f9c6e0;
+        margin-bottom: 8px;
+      }
+      #winner-box p {
+        color: #c9a8e0;
+        margin-bottom: 18px;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      #restart-btn {
+        padding: 12px;
+        width: 100%;
+        background: linear-gradient(135deg, #9b59b6, #d63384);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>💑 Ular Tangga Pasutri</h1>
+    <p class="subtitle">Game seru untuk berdua 🌹 Khusus 18+</p>
+
+    <div id="canvas-wrap">
+      <canvas id="board"></canvas>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item">
+        <div class="dot" style="background: #e74c3c"></div>
+        Ular = Hukuman
+      </div>
+      <div class="legend-item">
+        <div class="dot" style="background: #2ecc71"></div>
+        Tangga = Reward
+      </div>
+      <div class="legend-item">
+        <div class="dot" style="background: #e74c8b"></div>
+        Pemain 1
+      </div>
+      <div class="legend-item">
+        <div class="dot" style="background: #3b8ee8"></div>
+        Pemain 2
+      </div>
+    </div>
+
+    <div id="panel">
+      <div class="row2">
+        <div class="pcard">
+          <h3>Giliran</h3>
+          <div id="turn-display" class="turn-indicator"></div>
+        </div>
+        <div class="pcard">
+          <h3>Posisi</h3>
+          <div style="display: flex; flex-direction: column; gap: 5px">
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+              "
+            >
+              <span class="badge p1b">❤️ P1</span>
+              <span id="pos1" class="pos-label">1</span>
+            </div>
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+              "
+            >
+              <span class="badge p2b">💙 P2</span>
+              <span id="pos2" class="pos-label">1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pcard" id="dice-card">
+        <div id="dice-display"><div class="die-face">❓</div></div>
+        <button id="roll-btn">🎲 Lempar Dadu</button>
+      </div>
+
+      <div class="pcard">
+        <h3 style="margin-bottom: 5px">Log Permainan</h3>
+        <div id="log"></div>
+      </div>
+    </div>
+
+    <!-- Reward/Dare Modal -->
+    <div id="overlay">
+      <div id="reward-box">
+        <span id="reward-icon" class="icon"></span>
+        <div id="reward-type"></div>
+        <p id="reward-player"></p>
+        <h2 id="reward-title"></h2>
+        <p id="reward-desc"></p>
+        <button id="close-reward">Selesai ✓</button>
+      </div>
+    </div>
+
+    <!-- Winner Modal -->
+    <div id="winner-overlay">
+      <div id="winner-box">
+        <span class="w-icon">🏆</span>
+        <h2 id="w-title"></h2>
+        <p id="w-sub"></p>
+        <button id="restart-btn">🔄 Main Lagi</button>
+      </div>
+    </div>
+
+    <script>
+      const SNAKES = {
+        98: 78,
+        95: 75,
+        93: 73,
+        87: 24,
+        64: 60,
+        56: 53,
+        49: 11,
+        48: 26,
+        16: 6,
+        62: 19,
+      };
+      const LADDERS = {
+        4: 14,
+        9: 31,
+        20: 38,
+        28: 84,
+        40: 59,
+        51: 67,
+        63: 81,
+        71: 91,
+      };
+
+      const SNAKE_DARES = [
+        {
+          title: "Pijat Pundak",
+          desc: "Pijat Pundak pasanganmu selama 3 menit penuh tanpa berhenti. Gunakan tanganmu dengan penuh kasih sayang.",
+        },
+        {
+          title: "Bisikan Mesra",
+          desc: "Bisikkan 3 hal yang paling kamu suka dari pasanganmu langsung ke telinganya dengan suara lembut dan tulus.",
+        },
+        {
+          title: "Ciuman 30 Detik",
+          desc: "Berikan ciuman panjang selama 30 detik penuh kepada pasanganmu. Boleh dilanjut kalau mau 😘",
+        },
+        {
+          title: "Pijat Kepala",
+          desc: "Pijat kepala dan rambut pasanganmu selama 2 menit. Buat dia merasa rileks dan dimanjakan.",
+        },
+        {
+          title: "Pelukan Erat",
+          desc: "Peluk pasanganmu dari belakang dan tahan selama 1 menit penuh. Rasakan kehangatan satu sama lain.",
+        },
+        {
+          title: "Pijit Kaki dan Tangan",
+          desc: "Pijit kaki dan tangan pasanganmu selama 2 menit penuh. Buat dia merasa diurus dengan penuh perhatian.",
+        },
+        {
+          title: "Buka Baju/Celana",
+          desc: "Pasanganmu harus membuka satu item pakaian (baju atau celana) sesuai pilihanmu. Lakukan dengan penuh gairah!",
+        },
+        {
+          title: "Buka Pakaian Dalam",
+          desc: "Pasanganmu harus membuka pakaian dalamnya sesuai pilihanmu. Lakukan dengan penuh gairah!",
+        },
+        {
+          title: "Cium Area Sensitif",
+          desc: "Cium area sensitif pasanganmu selama 15 detik penuh. Gunakan bibirmu dengan lembut dan penuh cinta.",
+        },
+        {
+          title: "Jilat Bagian Tertentu",
+          desc: "Jilat bagian tertentu yang kamu pilih pada pasanganmu selama 20 detik. Pastikan untuk membuatnya merasa istimewa dengan sentuhanmu.",
+        },
+      ];
+
+      const LADDER_REWARDS = [
+        {
+          title: "Bebas Minta Ciuman",
+          desc: "Kamu berhak meminta ciuman di mana saja — pipi, kening, atau bibir — kapan pun malam ini. Pasanganmu wajib memenuhinya! 😘",
+        },
+        {
+          title: "Dipijat Spesial",
+          desc: "Pasanganmu harus memijatmu selama 5 menit di bagian yang kamu mau. Kamu yang pegang kendali malam ini.",
+        },
+        {
+          title: "Disepong atau dijilatin area intim",
+          desc: "Pasanganmu harus menyepong atau menjilati area intim pilihanmu selama 2 menit. Nikmati sensasi yang diberikan dengan penuh gairah!",
+        },
+        {
+          title: "Satu Permintaan Bebas",
+          desc: "Kamu punya 1 permintaan bebas yang tidak bisa ditolak pasanganmu malam ini. Gunakan dengan bijak dan penuh cinta 💕",
+        },
+        {
+          title: "Raja/Ratu Malam Ini",
+          desc: "Malam ini kamu adalah raja/ratu! Pasanganmu harus menuruti 3 keinginanmu malam ini tanpa penolakan.",
+        },
+        {
+          title: "Manjain Pasangan",
+          desc: "Kamu berhak meminta pasanganmu untuk memanjakanmu selama 5 menit. Boleh apa saja yang kamu mau!",
+        },
+        {
+          title: "Mandi Bareng",
+          desc: "Bonus spesial — mandi berdua malam ini sambil saling membantu. Waktu quality time yang tak ternilai 🫶",
+        },
+        {
+          title: "Tidur di Pelukan",
+          desc: "Malam ini kamu tidur dalam pelukan hangat pasanganmu sepanjang malam. Tidak boleh kabur!",
+        },
+        {
+          title: "Nonton Film Favorit",
+          desc: "Pilih film favoritmu dan pasanganmu menemanimu nonton sambil menyiapkan kudapan kesukaanmu.",
+        },
+        {
+          title: "Gesek area intim dengan lembut",
+          desc: "Pasanganmu harus menggesek area intim pasanganmu dengan lembut menggunakan tanganmu/ lidah selama 2 menit. Buat dia merasa diinginkan dan spesial dengan sentuhanmu yang penuh kasih sayang.",
+        },
+      ];
+
+      const COLS = 10,
+        ROWS = 10;
+      const canvas = document.getElementById("board");
+      const ctx = canvas.getContext("2d");
+      let SZ = 34;
+
+      const COLORS = {
+        p1: "#e74c8b",
+        p2: "#3b8ee8",
+        snake: "#e74c3c",
+        ladder: "#2ecc71",
+        cellA: "#2a1545",
+        cellB: "#341a55",
+        cellBorder: "#5a3080",
+        numText: "#c9a8e0",
+        snakeHead: "#ff6b6b",
+        ladderPost: "#27ae60",
+        ladderRung: "#58d68d",
+      };
+
+      const DICE_FACES = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+      let state = { pos: [1, 1], turn: 0, rolling: false, pendingReward: null };
+
+      function resizeCanvas() {
+        // Ambil lebar tersedia: layar dikurangi padding body (0.75rem * 2 = ~24px)
+        let available = Math.min(window.innerWidth - 24, 420);
+        SZ = Math.floor(available / COLS);
+        canvas.width = SZ * COLS;
+        canvas.height = SZ * ROWS;
+        drawBoard();
+      }
+
+      function cellToXY(cell) {
+        let idx = cell - 1,
+          row = Math.floor(idx / COLS),
+          col = idx % COLS;
+        if (row % 2 !== 0) col = COLS - 1 - col;
+        return { x: col * SZ + SZ / 2, y: (ROWS - 1 - row) * SZ + SZ / 2 };
+      }
+
+      function cellNumber(r, c) {
+        let row = ROWS - 1 - r,
+          col = row % 2 === 0 ? c : COLS - 1 - c;
+        return row * COLS + col + 1;
+      }
+
+      function drawBoard() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let fs = Math.max(7, Math.floor(SZ * 0.24));
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            ctx.fillStyle = (r + c) % 2 === 0 ? COLORS.cellA : COLORS.cellB;
+            ctx.fillRect(c * SZ, r * SZ, SZ, SZ);
+            ctx.strokeStyle = COLORS.cellBorder;
+            ctx.lineWidth = 0.5;
+            ctx.strokeRect(c * SZ, r * SZ, SZ, SZ);
+            ctx.fillStyle = COLORS.numText;
+            ctx.font = `${fs}px Segoe UI`;
+            ctx.textAlign = "center";
+            ctx.fillText(cellNumber(r, c), c * SZ + SZ / 2, r * SZ + fs + 1);
+          }
+        }
+        drawSnakes();
+        drawLadders();
+        drawPlayers();
+      }
+
+      function drawSnakes() {
+        Object.entries(SNAKES).forEach(([head, tail]) => {
+          let h = cellToXY(+head),
+            t = cellToXY(+tail);
+          ctx.beginPath();
+          ctx.moveTo(h.x, h.y);
+          ctx.quadraticCurveTo(
+            (h.x + t.x) / 2 + SZ * 0.5,
+            (h.y + t.y) / 2 - SZ * 0.5,
+            t.x,
+            t.y,
+          );
+          ctx.strokeStyle = COLORS.snake;
+          ctx.lineWidth = Math.max(3, SZ * 0.13);
+          ctx.lineCap = "round";
+          ctx.stroke();
+          let r = Math.max(5, SZ * 0.2);
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, r, 0, Math.PI * 2);
+          ctx.fillStyle = COLORS.snakeHead;
+          ctx.fill();
+          ctx.strokeStyle = COLORS.snake;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = "white";
+          ctx.font = `bold ${Math.max(7, Math.floor(r * 1.1))}px Segoe UI`;
+          ctx.textAlign = "center";
+          ctx.fillText("S", h.x, h.y + r * 0.38);
+        });
+      }
+
+      function drawLadders() {
+        Object.entries(LADDERS).forEach(([bot, top]) => {
+          let b = cellToXY(+bot),
+            t = cellToXY(+top);
+          let dx = t.x - b.x,
+            dy = t.y - b.y;
+          let len = Math.sqrt(dx * dx + dy * dy);
+          let nx = dy / len,
+            ny = -dx / len,
+            off = Math.max(4, SZ * 0.14);
+          [off, -off].forEach((o) => {
+            ctx.beginPath();
+            ctx.moveTo(b.x + nx * o, b.y + ny * o);
+            ctx.lineTo(t.x + nx * o, t.y + ny * o);
+            ctx.strokeStyle = COLORS.ladderPost;
+            ctx.lineWidth = Math.max(2, SZ * 0.08);
+            ctx.lineCap = "round";
+            ctx.stroke();
+          });
+          let steps = Math.floor(len / (SZ * 0.5));
+          for (let i = 1; i < steps; i++) {
+            let frac = i / steps,
+              rx = b.x + dx * frac,
+              ry = b.y + dy * frac;
+            ctx.beginPath();
+            ctx.moveTo(rx + nx * off, ry + ny * off);
+            ctx.lineTo(rx - nx * off, ry - ny * off);
+            ctx.strokeStyle = COLORS.ladderRung;
+            ctx.lineWidth = Math.max(1.5, SZ * 0.06);
+            ctx.stroke();
+          }
+          let rr = Math.max(4, SZ * 0.13);
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, rr, 0, Math.PI * 2);
+          ctx.fillStyle = COLORS.ladderPost;
+          ctx.fill();
+          ctx.fillStyle = "white";
+          ctx.font = `bold ${Math.max(7, Math.floor(rr * 1.1))}px Segoe UI`;
+          ctx.textAlign = "center";
+          ctx.fillText("T", b.x, b.y + rr * 0.38);
+        });
+      }
+
+      function drawPlayers() {
+        let off = Math.max(6, SZ * 0.23),
+          r = Math.max(7, SZ * 0.26);
+        [
+          [0, COLORS.p1, -off],
+          [1, COLORS.p2, off],
+        ].forEach(([i, color, o]) => {
+          let { x, y } = cellToXY(state.pos[i]);
+          ctx.beginPath();
+          ctx.arc(x + o, y, r, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+          ctx.strokeStyle = "white";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = "white";
+          ctx.font = `bold ${Math.max(8, Math.floor(r * 0.9))}px Segoe UI`;
+          ctx.textAlign = "center";
+          ctx.fillText("P" + (i + 1), x + o, y + r * 0.38);
+        });
+      }
+
+      function setTurnDisplay() {
+        let t = state.turn;
+        document.getElementById("turn-display").innerHTML =
+          `<span class="badge ${t === 0 ? "p1b" : "p2b"}">${t === 0 ? "❤️" : "💙"} Pemain ${t + 1}</span>`;
+      }
+
+      function addLog(msg) {
+        let log = document.getElementById("log");
+        let el = document.createElement("div");
+        el.className = "log-entry";
+        el.textContent = msg;
+        log.prepend(el);
+        if (log.children.length > 20) log.lastChild.remove();
+      }
+
+      function animateDie(finalVal, cb) {
+        let count = 0,
+          total = 10;
+        let iv = setInterval(() => {
+          let v = Math.floor(Math.random() * 6) + 1;
+          document.getElementById("dice-display").innerHTML =
+            `<div class="die-face">${DICE_FACES[v]}</div>`;
+          count++;
+          if (count >= total) {
+            clearInterval(iv);
+            document.getElementById("dice-display").innerHTML =
+              `<div class="die-face">${DICE_FACES[finalVal]}</div>`;
+            cb();
+          }
+        }, 60);
+      }
+
+      function showCard(type, playerNum, item, afterClose) {
+        let isReward = type === "reward";
+        document.getElementById("reward-icon").textContent = isReward
+          ? "🎁"
+          : "🔥";
+        document.getElementById("reward-type").className =
+          "type-" + (isReward ? "reward" : "dare");
+        document.getElementById("reward-type").textContent = isReward
+          ? "✨ REWARD"
+          : "🌶️ TANTANGAN";
+        document.getElementById("reward-player").textContent =
+          `Untuk Pemain ${playerNum} (${isReward ? "naik tangga!" : "kena ular!"})`;
+        document.getElementById("reward-title").textContent = item.title;
+        document.getElementById("reward-desc").textContent = item.desc;
+        document.getElementById("overlay").classList.add("show");
+        state.pendingReward = afterClose;
+      }
+
+      document.getElementById("close-reward").addEventListener("click", () => {
+        document.getElementById("overlay").classList.remove("show");
+        if (state.pendingReward) {
+          state.pendingReward();
+          state.pendingReward = null;
+        }
+      });
+
+      document.getElementById("roll-btn").addEventListener("click", () => {
+        if (state.rolling) return;
+        state.rolling = true;
+        document.getElementById("roll-btn").disabled = true;
+        let val = Math.floor(Math.random() * 6) + 1;
+        animateDie(val, () => {
+          let p = state.turn;
+          let newPos = state.pos[p] + val;
+          addLog(`P${p + 1} lempar: ${val}`);
+          if (newPos > 100) {
+            newPos = state.pos[p];
+            addLog(`P${p + 1}: terlalu jauh, tetap.`);
+          }
+          state.pos[p] = newPos;
+          document.getElementById(`pos${p + 1}`).textContent = newPos;
+          drawBoard();
+          setTimeout(() => {
+            if (SNAKES[newPos]) {
+              let to = SNAKES[newPos];
+              let dare =
+                SNAKE_DARES[Math.floor(Math.random() * SNAKE_DARES.length)];
+              addLog(`🐍 P${p + 1} kena ular! ${newPos}→${to}`);
+              showCard("dare", p + 1, dare, () => {
+                state.pos[p] = to;
+                document.getElementById(`pos${p + 1}`).textContent = to;
+                drawBoard();
+                nextTurn(p);
+              });
+            } else if (LADDERS[newPos]) {
+              let to = LADDERS[newPos];
+              let reward =
+                LADDER_REWARDS[
+                  Math.floor(Math.random() * LADDER_REWARDS.length)
+                ];
+              addLog(`🪜 P${p + 1} naik tangga! ${newPos}→${to}`);
+              showCard("reward", p + 1, reward, () => {
+                state.pos[p] = to;
+                document.getElementById(`pos${p + 1}`).textContent = to;
+                drawBoard();
+                nextTurn(p);
+              });
+            } else {
+              nextTurn(p);
+            }
+          }, 300);
+        });
+      });
+
+      function nextTurn(p) {
+        if (state.pos[p] >= 100) {
+          document.getElementById("w-title").textContent =
+            `Pemain ${p + 1} Menang! 🎉`;
+          document.getElementById("w-sub").textContent =
+            `Selamat Pemain ${p + 1}! Kamu berhak dapat malam spesial dari pasanganmu 💕`;
+          document.getElementById("winner-overlay").classList.add("show");
+          return;
+        }
+        state.turn = 1 - state.turn;
+        setTurnDisplay();
+        state.rolling = false;
+        document.getElementById("roll-btn").disabled = false;
+      }
+
+      document.getElementById("restart-btn").addEventListener("click", () => {
+        state = { pos: [1, 1], turn: 0, rolling: false, pendingReward: null };
+        document.getElementById("pos1").textContent = "1";
+        document.getElementById("pos2").textContent = "1";
+        document.getElementById("dice-display").innerHTML =
+          '<div class="die-face">❓</div>';
+        document.getElementById("log").innerHTML = "";
+        document.getElementById("winner-overlay").classList.remove("show");
+        document.getElementById("roll-btn").disabled = false;
+        setTurnDisplay();
+        drawBoard();
+        addLog("💕 Permainan baru dimulai!");
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+      setTurnDisplay();
+      addLog("💕 Selamat bermain! Lempar dadu untuk mulai.");
+    </script>
+  </body>
+</html>
